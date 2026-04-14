@@ -3,7 +3,9 @@ package netbox
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/url"
+	"reflect"
 
 	"github.com/go-openapi/runtime"
 	"github.com/go-openapi/strfmt"
@@ -19,6 +21,36 @@ var customFieldsSchema = &schema.Schema{
 	Elem: &schema.Schema{
 		Type:    schema.TypeString,
 		Default: nil,
+	},
+	DiffSuppressOnRefresh: true,
+	DiffSuppressFunc: func(k, oldValue, newValue string, d *schema.ResourceData) bool {
+		if k != "custom_fields.%" {
+			return oldValue == newValue
+		}
+
+		if !d.HasChange("custom_fields") {
+			return true
+		}
+
+		o, n := d.GetChange("custom_fields")
+
+		oldCFs := make(map[string]string)
+		for key, val := range o.(map[string]any) {
+			if reflect.ValueOf(val).IsZero() {
+				continue
+			}
+			oldCFs[key] = val.(string)
+		}
+
+		newCFs := make(map[string]string)
+		for key, val := range n.(map[string]any) {
+			if reflect.ValueOf(val).IsZero() {
+				continue
+			}
+			newCFs[key] = val.(string)
+		}
+
+		return maps.Equal(newCFs, oldCFs)
 	},
 }
 
